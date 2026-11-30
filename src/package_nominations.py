@@ -145,17 +145,19 @@ def main(argv):
     # read the CSV
     oin_packages = {}
     with open(table_csv, encoding='utf-8') as csv_file:
-        csv_reader = csv.reader(csv_file)
-        is_first = True
-        for line in csv_reader:
-            if is_first:
-                is_first = False
-                continue
-            package_version, description, download_url, version_url, name, project_url, purl = line
-            oin_packages[name.lower()] = {'version': package_version, 'dl_url': download_url,
-                                          'version_url': version_url, 'project_url': project_url,
-                                          'package_url': purl, 'description': description,
-                                          'name': name}
+        for row in csv.DictReader(csv_file):
+            name = row.get('name', '').strip()
+            if name:
+                oin_packages[name.lower()] = {
+                    'version': row.get('package_version', ''),
+                    'dl_url': row.get('download_url', ''),
+                    'version_url': row.get('version_url', ''),
+                    'project_url': row.get('project_url', ''),
+                    'package_url': row.get('purl', ''),
+                    'description': row.get('description', ''),
+                    'name': name
+                }
+
 
     # check the
     if listing.is_file():
