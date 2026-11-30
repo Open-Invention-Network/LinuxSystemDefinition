@@ -159,7 +159,7 @@ def main(argv):
                 }
 
 
-    # check the
+    # collect all package listings
     if listing.is_file():
         package_files.append(listing)
     else:
