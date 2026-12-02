@@ -22,9 +22,12 @@ ALIASES = {'bind9': 'bind',
            'iproute': 'iproute2',
            'libcap2': 'libcap',
            'libonig': 'oniguruma',
+           'libselinux': 'selinux',
+           'libzstd': 'zstd',
            'pcre2': 'pcre',
            'python3.12': 'python',
            'requests': 'python-requests',
+           'shadow': 'shadow-utils',
           }
 
 TOOL_VERSION='2.4.0'
@@ -68,6 +71,21 @@ def compare_versions(version_1, version_2):
             return True
 
     return False
+
+def table_name(package, oin_packages):
+    '''Return the name under which a package is known in the Linux
+       System Definition, or the name of the package itself if it
+       cannot be found. Distributions often add a version number to
+       the name of a package (sqlite3, gcc-14, glib2.0), so if a name
+       is not found it is tried again without that number.'''
+    if package in ALIASES:
+        return ALIASES[package]
+    if package.lower() in oin_packages:
+        return package
+    unversioned = re.sub(r'[-.]?\d+(\.\d+)*$', '', package)
+    if unversioned != package and unversioned.lower() in oin_packages:
+        return unversioned
+    return package
 
 def main(argv):
     parser = argparse.ArgumentParser()
@@ -217,6 +235,7 @@ def main(argv):
 
             with open(package_listing, 'r', encoding='utf-8') as rpm_file:
                 package = ''
+                source_package = ''
                 version = ''
                 release = ''
                 package_license = ''
@@ -235,9 +254,11 @@ def main(argv):
                         if srpm_name != '(none)':
                             srpm_base = srpm_name.removesuffix('.src.rpm').removesuffix('.nosrc.rpm')
                             package = srpm_base.rsplit('-', 2)[0]
-                            package = ALIASES.get(package, package)
-                        else:
-                            package = ALIASES.get(package, package)
+                        # duplicates are tracked with the name of the
+                        # source package, as several source packages can
+                        # have the same name in the table (gtk3, gtk4)
+                        source_package = package
+                        package = table_name(package, oin_packages)
                     elif re.match(r'^License\s*:', line):
                         package_license = line.split(':', maxsplit=1)[-1].strip()
                     elif re.match(r'^URL\s*:', line):
@@ -247,7 +268,7 @@ def main(argv):
                         in_description = True
                     elif re.match(r'^Name\s*:', line):
                         if package:
-                            if package not in rpm_packages_seen:
+                            if source_package not in rpm_packages_seen:
                                 if package.lower() not in oin_packages:
                                     not_found_packages.append({'package': package, 'version': version,
                                                                'license': package_license,
@@ -264,11 +285,12 @@ def main(argv):
                                                                    'type': package_type, 'url': url,
                                                                    'description': description,
                                                                    'status': 'update'})
-                            rpm_packages_seen.add(package)
+                            rpm_packages_seen.add(source_package)
 
                         # as a placeholder record as some packages do not have
                         # a source RPM associated with them.
                         package = line.split(':', maxsplit=1)[1].strip()
+                        source_package = package
                         version = ''
                         release = ''
                         package_license = ''
@@ -280,7 +302,7 @@ def main(argv):
                         description += line
 
                 # store the data for the final package
-                if package and package not in rpm_packages_seen:
+                if package and source_package not in rpm_packages_seen:
                     if package.lower() not in oin_packages:
                         not_found_packages.append({'package': package, 'version': version,
                                                    'license': package_license, 'type': package_type,
@@ -317,9 +339,13 @@ def main(argv):
                             # sometimes some package names include a version
                             # number in brackets that should be cleaned up first
                             package = package.split('(', maxsplit=1)[0].strip()
-                        package = ALIASES.get(package, package)
+                        # duplicates are tracked with the name of the
+                        # source package, as several source packages can
+                        # have the same name in the table (gcc-13, gcc-14)
+                        source_package = package
+                        package = table_name(package, oin_packages)
                         if package:
-                            if package not in deb_packages_seen:
+                            if source_package not in deb_packages_seen:
                                 if package.lower() not in oin_packages:
                                     not_found_packages.append({'package': package, 'version': version,
                                                                'license': package_license,
@@ -336,7 +362,7 @@ def main(argv):
                                                                    'type': package_type, 'url': url,
                                                                    'description': description,
                                                                    'status': 'update'})
-                            deb_packages_seen.add(package)
+                            deb_packages_seen.add(source_package)
 
                         # parse the package name, reset all other fields for a new package.
                         package = line.split(':', maxsplit=1)[-1].strip()
@@ -476,7 +502,7 @@ def main(argv):
                         is_first = False
                         continue
                     package, version, package_license, license_files, source_archive, source_site, dependencies = line
-                    package = ALIASES.get(package, package)
+                    package = table_name(package, oin_packages)
                     if package.lower() not in oin_packages:
                         not_found_packages.append({'package': package, 'version': version,
                                                    'license': package_license, 'type': package_type,
@@ -497,7 +523,7 @@ def main(argv):
             with open(package_listing, encoding='utf-8') as package_file:
                 alpine_packages = json.load(package_file)
                 for alpine_package in alpine_packages:
-                    package = ALIASES.get(alpine_package['name'], alpine_package['name'])
+                    package = table_name(alpine_package['name'], oin_packages)
                     version = alpine_package['version'].rsplit('-', maxsplit=1)[0]
                     if package.lower() not in oin_packages:
                         not_found_packages.append({'package': package, 'version': version,
