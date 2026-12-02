@@ -47,7 +47,7 @@ such new functionality is explicitly adopted into the Linux System.
 
 # How to run
 
-The script doesn't need any external dependencies, except a recent Python interpreter. The code can be checked out using `git clone`:
+The script doesn't need any external dependencies, except a recent Python interpreter (Python 3.9 or later). The code can be checked out using `git clone`:
 
 ```
 $ git clone https://github.com/Open-Invention-Network/LinuxSystemDefinition
