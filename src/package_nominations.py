@@ -362,7 +362,11 @@ def main(argv):
                     elif in_description:
                         description += line
 
-                # store the data for the final package
+                # store the data for the final package, after the same
+                # cleanup as the other packages
+                if '(' in package:
+                    package = package.split('(', maxsplit=1)[0].strip()
+                package = ALIASES.get(package, package)
                 if package and package not in deb_packages_seen:
                     if package.lower() not in oin_packages:
                         not_found_packages.append({'package': package, 'version': version,
