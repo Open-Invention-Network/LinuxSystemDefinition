@@ -69,6 +69,23 @@ def compare_versions(version_1, version_2):
 
     return False
 
+def deb_upstream_version(version):
+    '''Return the version of the project from a Debian package version,
+       without the epoch, the Debian revision and repackaging markers.
+       Example: 1:1.3.dfsg-3.1ubuntu2.1 -> 1.3
+       https://www.debian.org/doc/debian-policy/ch-controlfields.html#version'''
+    # remove the epoch if present
+    if ':' in version:
+        version = version.split(':', maxsplit=1)[-1]
+    # remove the Debian revision (everything after the last hyphen)
+    if '-' in version:
+        version = version.rsplit('-', maxsplit=1)[0]
+    # 1.3.dfsg+really1.3.1 means that the real version is 1.3.1
+    if 'really' in version:
+        version = version.rsplit('really', maxsplit=1)[-1]
+    # remove repackaging markers such as +dfsg, .dfsg, +ds and ~rc1
+    return re.split(r'[+~]|\.dfsg', version)[0]
+
 def main(argv):
     parser = argparse.ArgumentParser()
 
@@ -348,12 +365,12 @@ def main(argv):
                     elif line.startswith('Homepage:'):
                         url = line.split(':', maxsplit=1)[-1].strip()
                     elif line.startswith('Version:'):
-                        version = line.split(':', maxsplit=1)[-1].strip()
-                        if ':' in version:
-                            # remove the Debian epoch if present
-                            # https://www.debian.org/doc/debian-policy/ch-controlfields.html#version
-                            version = version.split(':', maxsplit=1)[-1]
-                        deb_version = re.split(r'[+-]', version)[0]
+                        # report the version of the project, not the
+                        # version of the Debian package
+                        version = deb_upstream_version(line.split(':', maxsplit=1)[-1].strip())
+                        # some projects use a hyphen in their own version
+                        # (2.1.12-stable). Only compare the first part.
+                        deb_version = version.split('-', maxsplit=1)[0]
                     elif line.startswith('Source:'):
                         package = line.split(':', maxsplit=1)[-1].strip()
                     elif line.startswith('Description:'):
