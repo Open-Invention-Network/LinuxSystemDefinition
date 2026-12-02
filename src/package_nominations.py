@@ -44,30 +44,30 @@ def compare_versions(version_1, version_2):
     if '.' in version_1 and '.' in version_2:
         version_1_splits = version_1.split('.')
         version_2_splits = version_2.split('.')
-        if len(version_1_splits) != len(version_2_splits):
-            # versions cannot be compared as the
-            # versions are formatted differently
-            return version_1 < version_2
+        # compare the parts that both versions have. The first
+        # part that is different decides.
         for v1, v2 in zip(version_1_splits, version_2_splits):
             try:
                 v1_cast = int(v1)
                 v2_cast = int(v2)
-            except:
+            except ValueError:
                 v1_cast = v1
                 v2_cast = v2
             if v1_cast < v2_cast:
                 return True
-    else:
-        try:
-            v1_cast = int(version_1)
-            v2_cast = int(version_2)
-        except:
-            v1_cast = version_1
-            v2_cast = version_2
-        if v1_cast < v2_cast:
-            return True
+            if v1_cast > v2_cast:
+                return False
+        # all shared parts are the same, so the version
+        # with fewer parts is the older one (1.2 < 1.2.1)
+        return len(version_1_splits) < len(version_2_splits)
 
-    return False
+    try:
+        v1_cast = int(version_1)
+        v2_cast = int(version_2)
+    except ValueError:
+        v1_cast = version_1
+        v2_cast = version_2
+    return v1_cast < v2_cast
 
 def main(argv):
     parser = argparse.ArgumentParser()
