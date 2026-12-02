@@ -9,6 +9,7 @@
 import argparse
 import csv
 import json
+import os
 import pathlib
 import re
 import sys
@@ -163,10 +164,12 @@ def main(argv):
     if listing.is_file():
         package_files.append(listing)
     else:
-        for top, _, l, in listing.walk():
-            for ll in l:
-                if top / ll != table_csv:
-                    package_files.append(top / ll)
+        # os.walk() instead of pathlib.Path.walk(), which needs Python 3.12
+        for top, _, files in os.walk(listing):
+            for file_name in files:
+                package_file = pathlib.Path(top) / file_name
+                if package_file != table_csv:
+                    package_files.append(package_file)
 
     not_found_packages = []
     covered_packages = []
