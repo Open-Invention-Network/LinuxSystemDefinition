@@ -12,6 +12,7 @@ import json
 import pathlib
 import re
 import sys
+import urllib.parse
 
 ALIASES = {'bind9': 'bind',
            'chardet': 'python-chardet',
@@ -68,6 +69,20 @@ def compare_versions(version_1, version_2):
             return True
 
     return False
+
+def name_from_purl(purl):
+    '''Return the name from a package URL, or an empty string
+       if it cannot be determined. Example:
+       pkg:yocto/core/iptables@1.8.13 -> iptables'''
+    if not purl.startswith('pkg:'):
+        return ''
+    # remove the subpath, qualifiers and version
+    purl = purl.split('#', maxsplit=1)[0]
+    purl = purl.split('?', maxsplit=1)[0]
+    purl = purl.rsplit('@', maxsplit=1)[0]
+    # the name is the last part of the path
+    name = purl.rsplit('/', maxsplit=1)[-1]
+    return urllib.parse.unquote(name).strip()
 
 def main(argv):
     parser = argparse.ArgumentParser()
@@ -528,7 +543,14 @@ def main(argv):
                         continue
                     if pkg['software_primaryPurpose'] != 'install':
                         continue
-                    package = pkg['name']
+                    # Yocto splits one recipe into many packages (for example
+                    # iptables-module-xt-nat). The package URL contains the
+                    # name of the recipe (pkg:yocto/core/iptables@1.8.13),
+                    # so use that, and fall back to the package name.
+                    package = name_from_purl(pkg.get('software_packageUrl', ''))
+                    if not package:
+                        package = pkg['name']
+                    package = ALIASES.get(package, package)
                     version = pkg['software_packageVersion']
                     url = pkg.get('software_homePage', '')
                     description = pkg['description']
