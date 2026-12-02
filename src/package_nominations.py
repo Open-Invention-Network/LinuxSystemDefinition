@@ -521,6 +521,19 @@ def main(argv):
                 yocto_json = json.load(package_file)
                 if '@graph' not in yocto_json:
                     continue
+
+                # The license is not stored in the package itself, but in
+                # a separate license expression that is linked to the
+                # package with a 'hasDeclaredLicense' relationship.
+                license_expressions = {}
+                declared_licenses = {}
+                for element in yocto_json['@graph']:
+                    if element.get('type') == 'simplelicensing_LicenseExpression':
+                        license_expressions[element.get('spdxId')] = element.get('simplelicensing_licenseExpression', '')
+                    elif element.get('type') == 'Relationship':
+                        if element.get('relationshipType') == 'hasDeclaredLicense':
+                            declared_licenses.setdefault(element.get('from'), []).extend(element.get('to', []))
+
                 for pkg in yocto_json['@graph']:
                     if pkg['type'] != 'software_Package':
                         continue
@@ -532,9 +545,11 @@ def main(argv):
                     version = pkg['software_packageVersion']
                     url = pkg.get('software_homePage', '')
                     description = pkg['description']
+                    package_license = ' AND '.join(license_expressions[l] for l in declared_licenses.get(pkg.get('spdxId'), [])
+                                                   if license_expressions.get(l))
                     if package.lower() not in oin_packages:
                         not_found_packages.append({'package': package, 'version': version,
-                                                   'license': '', 'type': package_type,
+                                                   'license': package_license, 'type': package_type,
                                                    'url': url, 'description': description,
                                                    'status': 'new'})
                     else:
@@ -543,7 +558,7 @@ def main(argv):
                         elif args.new_versions:
                             description = oin_packages[package.lower()]['description']
                             not_found_packages.append({'package': package, 'version': version,
-                                                       'license': '', 'type': package_type,
+                                                       'license': package_license, 'type': package_type,
                                                        'url': url, 'description': description,
                                                        'status': 'update'})
 
