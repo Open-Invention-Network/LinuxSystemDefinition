@@ -8,6 +8,7 @@
 
 import argparse
 import csv
+import fnmatch
 import json
 import pathlib
 import re
@@ -25,6 +26,15 @@ ALIASES = {'bind9': 'bind',
            'pcre2': 'pcre',
            'python3.12': 'python',
            'requests': 'python-requests',
+          }
+
+# Packages that only contain the configuration of a distribution (release
+# files, list of repositories, signing keys of the archive) or that only
+# group other packages. These are not projects that can be nominated, so
+# they are not reported as missing. The patterns are per package type.
+SKIPPED = {'deb': ['*-archive-keyring', 'ubuntu-keyring'],
+           'rpm': ['*-release', '*-repos', 'rootfiles'],
+           'yocto_spdx': ['packagegroup-*'],
           }
 
 TOOL_VERSION='2.4.0'
@@ -552,6 +562,9 @@ def main(argv):
     new_not_found_packages = []
     for p in not_found_packages:
         if (p['package'], p['version']) in seen:
+            continue
+        if p['status'] == 'new' and any(fnmatch.fnmatchcase(p['package'], pattern)
+                                        for pattern in SKIPPED.get(p['type'], [])):
             continue
         seen.add((p['package'], p['version']))
         p['tool'] = f'package-nominations.py-{TOOL_VERSION}'
