@@ -27,6 +27,7 @@ ALIASES = {'bind9': 'bind',
            'requests': 'python-requests',
           }
 
+TOOL_NAME='package_nominations.py'
 TOOL_VERSION='2.4.0'
 
 def compare_versions(version_1, version_2):
@@ -554,7 +555,7 @@ def main(argv):
         if (p['package'], p['version']) in seen:
             continue
         seen.add((p['package'], p['version']))
-        p['tool'] = f'package-nominations.py-{TOOL_VERSION}'
+        p['tool'] = f'{TOOL_NAME}-{TOOL_VERSION}'
         new_not_found_packages.append(p)
 
     not_found_packages = new_not_found_packages
@@ -640,7 +641,7 @@ def main(argv):
         number = nominated_by = nomination_comments = project_download_url = ''
         package_version_url = package_version_tag = ''
         project = oss_platform = tech_area = old_name = ''
-        source = f'package_nominations.py-{TOOL_VERSION}'
+        source = f'{TOOL_NAME}-{TOOL_VERSION}'
 
         if args.out_path:
             try:
