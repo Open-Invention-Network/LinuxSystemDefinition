@@ -269,6 +269,10 @@ def main(argv):
                         # as a placeholder record as some packages do not have
                         # a source RPM associated with them.
                         package = line.split(':', maxsplit=1)[1].strip()
+                        if package == 'gpg-pubkey':
+                            # GPG keys imported into the RPM database are
+                            # listed as packages, but they are not software
+                            package = ''
                         version = ''
                         release = ''
                         package_license = ''
