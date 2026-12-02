@@ -234,8 +234,14 @@ def main(argv):
                         srpm_name = line.split(':', maxsplit=1)[-1].strip()
                         if srpm_name != '(none)':
                             srpm_base = srpm_name.removesuffix('.src.rpm').removesuffix('.nosrc.rpm')
-                            package = srpm_base.rsplit('-', 2)[0]
+                            srpm_splits = srpm_base.rsplit('-', 2)
+                            package = srpm_splits[0]
                             package = ALIASES.get(package, package)
+                            if len(srpm_splits) == 3:
+                                # use the version of the source package, as
+                                # the version of a binary package can differ
+                                # (example: device-mapper from lvm2)
+                                version = srpm_splits[1]
                         else:
                             package = ALIASES.get(package, package)
                     elif re.match(r'^License\s*:', line):
